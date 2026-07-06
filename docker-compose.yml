@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: netbox-postgres
+    environment:
+      - POSTGRES_DB=netbox
+      - POSTGRES_USER=netbox
+      - POSTGRES_PASSWORD=secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: netbox-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  netbox:
+    image: netboxcommunity/netbox:latest
+    container_name: netbox
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - DATABASE=postgres
+      - DB_NAME=netbox
+      - DB_USER=netbox
+      - DB_PASSWORD=secure_password
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SECRET_KEY=supersecretkeychangeme1234567890
+      - ALLOWED_HOSTS=*
+    volumes:
+      - netbox_data:/netbox/media
+      - netbox_reports:/netbox/netbox/reports
+      - netbox_scripts:/netbox/netbox/scripts
+    ports:
+      - "8000:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  netbox_data:
+  netbox_reports:
+  netbox_scripts:
